@@ -7,7 +7,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css?v=5">
+    <link rel="stylesheet" href="/static/css/style.css?v=6">
 </head>
 <body>
     <main class="monitor-card">
@@ -73,6 +73,23 @@
             <button class="btn" type="button" data-action="prev">Prev</button>
             <button class="btn" type="button" data-action="play_pause">Play/Pause</button>
             <button class="btn" type="button" data-action="next">Next</button>
+        </section>
+
+        <!-- Process List -->
+        <section class="metric-section">
+            <div class="metric-row">
+                <span class="label">Procesos</span>
+                <span class="usage" id="process-count"></span>
+            </div>
+            <ul class="process-list" id="process-list"></ul>
+        </section>
+
+        <!-- Program Launcher -->
+        <section class="metric-section">
+            <div class="metric-row">
+                <span class="label">Programas</span>
+            </div>
+            <div class="programs-grid" id="programs-grid"></div>
         </section>
     </main>
 

@@ -293,3 +293,52 @@ body {
     margin: 0 0 18px;
     font-variant-numeric: tabular-nums;
 }
+
+/* Process List */
+.process-list {
+    list-style: none;
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.process-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.process-name {
+    color: #d6e2ee;
+    font-size: 12.5px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.process-metrics {
+    color: #798ea4;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.btn-kill {
+    padding: 4px 9px;
+    font-size: 12px;
+}
+
+/* Program Launcher */
+.programs-grid {
+    padding-top: 9px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
