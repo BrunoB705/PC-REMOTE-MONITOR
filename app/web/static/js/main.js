@@ -74,7 +74,7 @@ const SYSTEM_ACTIONS = {
     cancelar: "Cancelar el apagado programado",
 };
 
-let pendingAction = null;
+let pendingConfirm = null;
 let toastTimer = null;
 
 function showToast(message) {
@@ -86,14 +86,14 @@ function showToast(message) {
     toastTimer = setTimeout(() => toast.classList.add("hidden"), 4000);
 }
 
-function openConfirm(action) {
-    pendingAction = action;
-    document.getElementById("confirm-text").textContent = `¿${SYSTEM_ACTIONS[action]}?`;
+function openConfirm(text, onOk) {
+    pendingConfirm = onOk;
+    document.getElementById("confirm-text").textContent = text;
     document.getElementById("confirm-overlay").classList.remove("hidden");
 }
 
 function closeConfirm() {
-    pendingAction = null;
+    pendingConfirm = null;
     document.getElementById("confirm-overlay").classList.add("hidden");
 }
 
@@ -177,7 +177,7 @@ document.querySelectorAll(".btn").forEach(btn => {
         if (!action) return;
 
         if (SYSTEM_ACTIONS[action]) {
-            openConfirm(action);
+            openConfirm(`¿${SYSTEM_ACTIONS[action]}?`, () => runSystemAction(action));
             return;
         }
 
@@ -187,14 +187,112 @@ document.querySelectorAll(".btn").forEach(btn => {
 });
 
 document.getElementById("confirm-ok").addEventListener("click", () => {
-    const action = pendingAction;
+    const onOk = pendingConfirm;
     closeConfirm();
-    if (action) runSystemAction(action);
+    if (onOk) onOk();
 });
 
 document.getElementById("confirm-cancel").addEventListener("click", closeConfirm);
 
+// Lista de procesos (Fase 4): polling junto a las métricas y cierre con confirmación
+let processesInFlight = false;
+
+async function refreshProcesses() {
+    if (processesInFlight) return;
+    processesInFlight = true;
+    try {
+        const res = await apiFetch("/api/processes");
+        if (res.status === 401) {
+            clearApiKey();
+            location.reload();
+            return;
+        }
+        if (!res.ok) return;
+
+        const data = await res.json();
+        renderProcesses(data.processes || []);
+
+        const countEl = document.getElementById("process-count");
+        if (countEl) countEl.textContent = `${data.count ?? 0}`;
+    } catch (err) {
+        console.error("Error fetching processes:", err);
+    } finally {
+        processesInFlight = false;
+    }
+}
+
+function renderProcesses(processes) {
+    const list = document.getElementById("process-list");
+    if (!list) return;
+
+    list.replaceChildren();
+    for (const proc of processes) {
+        const row = document.createElement("li");
+        row.className = "process-row";
+
+        const name = document.createElement("span");
+        name.className = "process-name";
+        name.textContent = proc.name;
+        name.title = proc.name;
+
+        const metrics = document.createElement("span");
+        metrics.className = "process-metrics";
+        metrics.textContent = `${Math.round(proc.memory_mb)} MB · ${Math.round(proc.cpu_percent)}%`;
+
+        const kill = document.createElement("button");
+        kill.className = "btn btn-kill";
+        kill.type = "button";
+        kill.dataset.kill = String(proc.pid);
+        kill.dataset.name = proc.name;
+        kill.textContent = "Cerrar";
+
+        row.append(name, metrics, kill);
+        list.appendChild(row);
+    }
+}
+
+async function killProcess(pid) {
+    try {
+        const res = await apiFetch(`/api/processes/${pid}/kill`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ confirm: true }),
+        });
+        if (res.status === 401) {
+            clearApiKey();
+            location.reload();
+            return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 403) {
+            showToast("Ese proceso está protegido");
+        } else if (res.ok) {
+            showToast(data.message || "Proceso terminado");
+            refreshProcesses();
+        } else {
+            showToast(data.detail || "No se pudo terminar el proceso");
+        }
+    } catch (err) {
+        showToast("Sin conexión con el servidor");
+    }
+}
+
+// Delegación: un solo listener sobrevive a cada re-render de la lista.
+const processListEl = document.getElementById("process-list");
+if (processListEl) {
+    processListEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-kill]");
+        if (!button) return;
+        const name = button.dataset.name || "este proceso";
+        openConfirm(`¿Cerrar ${name}?`, () => killProcess(button.dataset.kill));
+    });
+}
+
 initAuth(() => {
     updateDashboard();
     setInterval(updateDashboard, 2000);
+
+    refreshProcesses();
+    setInterval(refreshProcesses, 2000);
 });
