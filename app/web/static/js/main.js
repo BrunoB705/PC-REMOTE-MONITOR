@@ -289,10 +289,81 @@ if (processListEl) {
     });
 }
 
+// Lanzador de programas (Fase 4): el catálogo se pide una sola vez tras autenticar
+async function refreshPrograms() {
+    try {
+        const res = await apiFetch("/api/programs");
+        if (res.status === 401) {
+            clearApiKey();
+            location.reload();
+            return;
+        }
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            showToast(data.detail || "No se pudo cargar la lista de programas");
+            return;
+        }
+
+        const data = await res.json();
+        renderPrograms(data.programs || []);
+    } catch (err) {
+        console.error("Error fetching programs:", err);
+    }
+}
+
+function renderPrograms(programs) {
+    const grid = document.getElementById("programs-grid");
+    if (!grid) return;
+
+    grid.replaceChildren();
+    for (const prog of programs) {
+        const button = document.createElement("button");
+        button.className = "btn";
+        button.type = "button";
+        button.dataset.alias = prog.alias;
+        button.textContent = prog.name;
+        button.disabled = !prog.available;
+        if (!prog.available) button.title = "El programa no está disponible";
+        grid.appendChild(button);
+    }
+}
+
+async function launchProgram(alias) {
+    try {
+        const res = await apiFetch(`/api/programs/${encodeURIComponent(alias)}/launch`, {
+            method: "POST",
+        });
+        if (res.status === 401) {
+            clearApiKey();
+            location.reload();
+            return;
+        }
+
+        const data = await res.json().catch(() => ({}));
+        showToast(res.ok
+            ? (data.message || "Programa iniciado")
+            : (data.detail || "No se pudo iniciar el programa"));
+    } catch (err) {
+        showToast("Sin conexión con el servidor");
+    }
+}
+
+// Delegación: los botones se crean después de autenticar, así que el listener va en la grilla.
+const programsGridEl = document.getElementById("programs-grid");
+if (programsGridEl) {
+    programsGridEl.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-alias]");
+        if (!button || button.disabled) return;
+        launchProgram(button.dataset.alias);
+    });
+}
+
 initAuth(() => {
     updateDashboard();
     setInterval(updateDashboard, 2000);
 
     refreshProcesses();
     setInterval(refreshProcesses, 2000);
+
+    refreshPrograms();
 });
