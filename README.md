@@ -2,6 +2,14 @@
 
 Servidor FastAPI en Windows que se controla y se monitorea desde el celular, por la Wi-Fi de tu casa.
 
+## Capturas
+
+![Dashboard Desktop](docs/screenshots/dashboard_desktop.png)
+
+| Vista Móvil | Pantalla de Acceso |
+| :---: | :---: |
+| ![Dashboard Móvil](docs/screenshots/dashboard_mobile.png) | ![Pantalla de Acceso](docs/screenshots/auth_overlay.png) |
+
 ## Qué hace
 
 - **Dashboard en vivo**: Uso y temperatura de CPU, GPU y motherboard, RAM, disco y uptime (actualización cada 2 s)
